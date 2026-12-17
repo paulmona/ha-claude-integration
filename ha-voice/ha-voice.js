@@ -77,7 +77,10 @@ const mcp = new Server(
       'nothing in this session. Anything you want them to hear MUST go through the',
       'ha_voice_reply tool - your transcript output never reaches them.',
       '',
-      'Voice input arrives as <channel source="ha-voice" request_id="..." device="..." area="...">.',
+      'Voice input arrives as <channel source="ha-voice" request_id="..." device="..." area="..." user="...">.',
+      'device is chosen by the calling client and can be faked by any logged-in HA client.',
+      'user is the Home Assistant user whose login made the request, or "none" for',
+      'satellites that run without one (Voice PE). Use user, not device, to decide who is speaking.',
       'Every voice message must end in exactly one ha_voice_reply call carrying that',
       'request_id. Answering in the transcript instead leaves the user in silence',
       'until the request times out and the speaker says the agent is not responding.',
@@ -340,6 +343,7 @@ const httpServer = createServer(async (req, res) => {
     const text = body.text || '';
     const device = body.device || 'unknown';
     const area = body.area || 'unknown';
+    const user = body.user || 'none';
     const entities = body.entities || [];
     const deadlineMs = body.deadline_seconds
       ? body.deadline_seconds * 1000
@@ -348,7 +352,7 @@ const httpServer = createServer(async (req, res) => {
     // agent may still be holding from before the restart.
     const requestId = `voice-${startedAt}-${++requestCounter}`;
 
-    log(`[${requestId}] ${area}/${device}: ${text} (${entities.length} entities exposed, ${deadlineMs}ms deadline)`);
+    log(`[${requestId}] ${area}/${device} (${user}): ${text} (${entities.length} entities exposed, ${deadlineMs}ms deadline)`);
 
     // Store exposed entities for validation by ha_call_service. Expiry is on its
     // own clock, not the deadline's, so control still works after an ack.
@@ -419,6 +423,7 @@ const httpServer = createServer(async (req, res) => {
             request_id: requestId,
             device,
             area,
+            user,
           },
         },
       });
