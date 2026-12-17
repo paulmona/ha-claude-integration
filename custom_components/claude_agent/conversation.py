@@ -192,6 +192,14 @@ class ClaudeConversationEntity(ConversationEntity):
                     if area:
                         area_name = area.name
 
+        # Unlike device_id, which the caller supplies, user_id comes from the
+        # access token, so agents can trust it to say who is speaking.
+        user_name = None
+        if user_input.context.user_id:
+            user = await self.hass.auth.async_get_user(user_input.context.user_id)
+            if user:
+                user_name = user.name
+
         # Get exposed entities for the agent
         exposed_entities = self._get_exposed_entities()
 
@@ -201,6 +209,7 @@ class ClaudeConversationEntity(ConversationEntity):
             "text": text,
             "device": device_name,
             "area": area_name,
+            "user": user_name,
             "entities": exposed_entities,
             # Lets the agent choose between answering inline and acknowledging
             # now, then announcing the real answer via ha/tts/speak.
