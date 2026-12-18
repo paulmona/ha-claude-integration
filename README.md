@@ -73,7 +73,7 @@ The agent runs with `--dangerously-skip-permissions` because there is no way to 
 4. Search for "Claude Agent" and install
 5. Restart Home Assistant
 
-HACS offers updates when a new release is published. Releases are tagged `vX.Y.Z` and match `version` in `manifest.json`.
+HACS offers updates when a new release is published. Releases are tagged `vX.Y.Z` and match `version` in both `manifest.json` and `ha-voice/package.json`.
 
 ### Manual
 
@@ -115,11 +115,16 @@ If the agent also loads an MQTT channel (for example [claude-code-mqtt](https://
 
 ## Voice Endpoint Setup
 
-On the host that runs Claude Code:
+On the host that runs Claude Code, install a release rather than a checkout of `main`. Each release has an `ha-voice-vX.Y.Z.tar.gz` asset with a `.sha256` beside it, and the version matches the integration's:
 
 ```bash
-cd ha-voice && npm ci
-claude mcp add -s user ha-voice -- node /path/to/ha-voice/ha-voice.js
+V=v0.6.0
+curl -fsSLO https://github.com/paulmona/ha-claude-integration/releases/download/$V/ha-voice-$V.tar.gz
+curl -fsSLO https://github.com/paulmona/ha-claude-integration/releases/download/$V/ha-voice-$V.tar.gz.sha256
+sha256sum -c ha-voice-$V.tar.gz.sha256
+sudo tar -xzf ha-voice-$V.tar.gz -C /opt          # creates /opt/ha-voice
+cd /opt/ha-voice && sudo npm ci --omit=dev
+claude mcp add -s user ha-voice -- node /opt/ha-voice/ha-voice.js
 claude --dangerously-skip-permissions --dangerously-load-development-channels server:ha-voice
 ```
 

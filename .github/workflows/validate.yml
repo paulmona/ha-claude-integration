@@ -21,3 +21,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: home-assistant/actions/hassfest@master
+
+  versions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # A release tag must match both, so keep them in step on every change.
+      - run: |
+          integration="$(jq -r .version custom_components/claude_agent/manifest.json)"
+          voice="$(jq -r .version ha-voice/package.json)"
+          echo "integration $integration, ha-voice $voice"
+          [ "$integration" = "$voice" ]
