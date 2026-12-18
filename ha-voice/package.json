@@ -1,6 +1,6 @@
 {
   "name": "ha-voice-endpoint",
-  "version": "0.1.0",
+  "version": "0.6.0",
   "description": "HTTP voice endpoint for Home Assistant Assist integration",
   "type": "module",
   "scripts": {
