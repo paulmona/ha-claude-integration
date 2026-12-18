@@ -167,6 +167,19 @@ mcp.setRequestHandler(ListToolsRequestSchema, async () => ({
   ],
 }));
 
+// Backstop for agents that forget continue_conversation: a reply that ends in
+// a question keeps the mic open. Trailing quotes, closing brackets and
+// [audio tags] (ElevenLabs v3, e.g. "[laughs]") are ignored.
+function endsWithQuestion(text) {
+  let t = text.trimEnd();
+  for (;;) {
+    const next = t.replace(/\[[^\[\]]*\]$/, '').replace(/["'\u201D\u2019\u00BB)]+$/, '').trimEnd();
+    if (next === t) break;
+    t = next;
+  }
+  return t.endsWith('?');
+}
+
 mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
   if (req.params.name === 'ha_voice_reply') {
     const { request_id, text, continue_conversation } = req.params.arguments ?? {};
@@ -190,8 +203,10 @@ mcp.setRequestHandler(CallToolRequestSchema, async (req) => {
     }
 
     pending.delete(request_id);
-    log(`Replied to ${request_id}: ${text.substring(0, 80)}`);
-    entry.resolve({ text, continueConversation: continue_conversation === true });
+    const forced = continue_conversation !== true && endsWithQuestion(text);
+    const continueConversation = continue_conversation === true || forced;
+    log(`Replied to ${request_id}${forced ? ' (question, mic kept open)' : ''}: ${text.substring(0, 80)}`);
+    entry.resolve({ text, continueConversation });
 
     return {
       content: [{ type: 'text', text: 'Voice response sent.' }],
