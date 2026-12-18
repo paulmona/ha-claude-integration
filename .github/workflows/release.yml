@@ -1,0 +1,40 @@
+name: Release
+
+# Push a tag vX.Y.Z to publish a release. HACS picks up the integration from the
+# tag; ha-voice ships as a tarball asset with its lockfile, so a host can install
+# an exact, checksummed version instead of copying files from a checkout.
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches both versions
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          integration="$(jq -r .version custom_components/claude_agent/manifest.json)"
+          voice="$(jq -r .version ha-voice/package.json)"
+          echo "tag $tag, integration $integration, ha-voice $voice"
+          [ "$tag" = "$integration" ] && [ "$tag" = "$voice" ]
+
+      - name: Build the ha-voice tarball
+        run: |
+          asset="ha-voice-${GITHUB_REF_NAME}.tar.gz"
+          git archive --format=tar.gz -o "$asset" HEAD ha-voice
+          sha256sum "$asset" > "$asset.sha256"
+          cat "$asset.sha256"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --generate-notes \
+            "ha-voice-${GITHUB_REF_NAME}.tar.gz" "ha-voice-${GITHUB_REF_NAME}.tar.gz.sha256"
